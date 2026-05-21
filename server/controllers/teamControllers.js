@@ -1,5 +1,5 @@
 const teamModel = require('../models/teamsModel');
-const fantasyTeamPlayersModel = require('../models/fantasyTeamPlayerMode');
+const fantasyTeamPlayersModel = require('../models/fantasyTeamPlayerModel');
 
 module.exports.listTeams = async (req, res, next) => {
   try {
@@ -13,12 +13,19 @@ module.exports.listTeams = async (req, res, next) => {
 module.exports.createTeam = async (req, res, next) => {
   try {
     const { team_name, formation } = req.body;
-    if (!name || !formation) return res.status(400).send({ error: 'Team name and formation are required.' });
-    const team = await teamModel.create(team_name, formation, req.session.user_id);
+    if (!team_name || !formation) return res.status(400).send({ error: 'Team name and formation are required.' });
+    const team = await teamModel.create(req.session.user_id, team_name, formation);
     res.status(201).send(team);
   } catch (err) {
     next(err);
   }
+};
+
+module.exports.getTeamPlayers = async (req, res, next) => {
+  try {
+    const players = await fantasyTeamPlayersModel.getByTeam(req.params.team_id);
+    res.send(players);
+  } catch (err) { next(err); }
 };
 
 module.exports.addPlayerToTeam = async (req, res, next) => {
