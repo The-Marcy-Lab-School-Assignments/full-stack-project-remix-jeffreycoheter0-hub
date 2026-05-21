@@ -1,49 +1,233 @@
-import { useState, useEffect } from 'react';
-import { getMe, login, register, logout } from './adapters/auth-adapters';
-import AuthPage from './components/AuthPage';
-import TodoPage from './components/TodoPage';
+import { useEffect, useState } from 'react';
+import './App.css';
+
+import {
+  login,
+  register,
+  getMe,
+  logout,
+  getPlayers,
+  getTeams,
+  createTeam,
+  addPlayer
+} from './api';
 
 function App() {
-  const [currentUser, setCurrentUser] = useState(null);
+  const [user, setUser] = useState(null);
 
-  // On every page load, check the server for an active session cookie.
-  // React state doesn't survive a refresh; session cookies do.
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+
+  const [players, setPlayers] = useState([]);
+  const [teams, setTeams] = useState([]);
+
+  const [teamName, setTeamName] = useState('');
+  const [formation, setFormation] = useState('4-3-3');
+
   useEffect(() => {
-    const checkForSession = async () => {
-      const { data: user } = await getMe();
-      setCurrentUser(user);
-    };
-    checkForSession();
+    checkUser();
   }, []);
 
-  // Handlers that manage updating the current user. 
-  // Defined in App to ensure that child components only                       
-  // update the current user in a controlled manner.  
-  const handleLogin = async (username, password) => {
-    const { data: user, error } = await login(username, password);
-    if (error) return error;
-    setCurrentUser(user);
-  };
+  async function checkUser() {
+    const currentUser = await getMe();
 
-  const handleRegister = async (username, password) => {
-    const { data: user, error } = await register(username, password);
-    if (error) return error;
-    setCurrentUser(user);
-  };
+    if (currentUser) {
+      setUser(currentUser);
+      loadData();
+    }
+  }
 
-  const handleLogout = async () => {
+  async function loadData() {
+    const playersData = await getPlayers();
+    const teamsData = await getTeams();
+
+    setPlayers(playersData);
+    setTeams(teamsData);
+  }
+
+  async function handleLogin() {
+    const data = await login(username, password);
+
+    if (data.user_id) {
+      setUser(data);
+      loadData();
+    }
+  }
+
+  async function handleRegister() {
+    const data = await register(username, password);
+
+    if (data.user_id) {
+      setUser(data);
+      loadData();
+    }
+  }
+
+  async function handleLogout() {
     await logout();
-    setCurrentUser(null);
-  };
+
+    setUser(null);
+    setPlayers([]);
+    setTeams([]);
+  }
+
+  async function handleCreateTeam() {
+    await createTeam(teamName, formation);
+
+    const updatedTeams = await getTeams();
+    setTeams(updatedTeams);
+
+    setTeamName('');
+  }
+
+  async function handleAddPlayer(team_id, player_id) {
+    await addPlayer(team_id, player_id);
+
+    alert('Player added to team!');
+  }
+
+  if (!user) {
+    return (
+      <div className="login-page">
+        <div className="login-card">
+          <h1>⚽ Fantasy Builder</h1>
+
+          <input
+            placeholder="Username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+
+          <input
+            type="password"
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+
+          <div className="login-buttons">
+            <button onClick={handleLogin}>Login</button>
+            <button onClick={handleRegister}>Register</button>
+          </div>
+
+          <p>
+            Test Account:
+            <br />
+            alice / password123
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <main>
-      <h1>Todo App</h1>
-      {currentUser
-        ? <TodoPage currentUser={currentUser} handleLogout={handleLogout} />
-        : <AuthPage handleLogin={handleLogin} handleRegister={handleRegister} />
-      }
-    </main>
+    <div className="app-layout">
+      <aside className="sidebar">
+        <h2>FotMob Style</h2>
+
+        <button onClick={handleLogout}>
+          Logout
+        </button>
+
+        <div className="create-team">
+          <h3>Create Team</h3>
+
+          <input
+            placeholder="Team Name"
+            value={teamName}
+            onChange={(e) => setTeamName(e.target.value)}
+          />
+
+          <select
+            value={formation}
+            onChange={(e) => setFormation(e.target.value)}
+          >
+            <option>4-3-3</option>
+            <option>4-4-2</option>
+            <option>3-5-2</option>
+          </select>
+
+          <button onClick={handleCreateTeam}>
+            Create
+          </button>
+        </div>
+
+        <div className="teams-section">
+          <h3>Your Teams</h3>
+
+          {teams.map((team) => (
+            <div key={team.team_id} className="team-card">
+              <strong>{team.team_name}</strong>
+              <p>{team.formation}</p>
+            </div>
+          ))}
+        </div>
+      </aside>
+
+      <main className="main-content">
+        <div className="header">
+          <h1>Fantasy Squad Builder</h1>
+          <p>Welcome back, {user.username}</p>
+        </div>
+
+        <div className="pitch">
+          <div className="pitch-lines"></div>
+
+          <div className="formation-row">
+            <div className="player-circle">LW</div>
+            <div className="player-circle">ST</div>
+            <div className="player-circle">RW</div>
+          </div>
+
+          <div className="formation-row midfield">
+            <div className="player-circle">CM</div>
+            <div className="player-circle">CM</div>
+            <div className="player-circle">CAM</div>
+          </div>
+
+          <div className="formation-row defense">
+            <div className="player-circle">LB</div>
+            <div className="player-circle">CB</div>
+            <div className="player-circle">CB</div>
+            <div className="player-circle">RB</div>
+          </div>
+
+          <div className="formation-row keeper">
+            <div className="player-circle">GK</div>
+          </div>
+        </div>
+
+        <div className="players-panel">
+          <h2>Players</h2>
+
+          <div className="players-grid">
+            {players.slice(0, 24).map((player) => (
+              <div key={player.player_id} className="player-card">
+                <div className="rating">{player.rating}</div>
+
+                <h3>{player.player_name}</h3>
+
+                <p>{player.position}</p>
+                <p>{player.club_name}</p>
+
+                {teams.length > 0 && (
+                  <button
+                    onClick={() =>
+                      handleAddPlayer(
+                        teams[0].team_id,
+                        player.player_id
+                      )
+                    }
+                  >
+                    Add Player
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </main>
+    </div>
   );
 }
 

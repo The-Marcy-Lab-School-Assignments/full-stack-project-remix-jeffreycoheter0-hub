@@ -42,6 +42,7 @@ app.delete('/api/auth/logout', authControllers.logout);
 app.get('/api/teams', checkAuthentication, teamControllers.listTeams);
 app.post('/api/teams', checkAuthentication, teamControllers.createTeam);
 app.patch('/api/teams/:team_id/players', checkAuthentication, teamControllers.addPlayerToTeam);
+app.get('/api/teams/:team_id/players', checkAuthentication, teamControllers.getTeamPlayers);
 app.delete('/api/teams/:team_id/players/:player_id', checkAuthentication, teamControllers.removePlayerFromTeam);
 
 // ====================================
