@@ -13,10 +13,3 @@ module.exports.findByName = async (player_name) => {
     const { rows } = await pool.query(query, [player_name]);
     return rows;
 };
-
-// Returns a single player_id row
-module.exports.findByID = async (player_id) => {
-    const query = 'SELECT * FROM players WHERE player_id = $1';
-    const { rows } = await pool.query(query, [player_id]);
-    return rows[0] || null;
-};
