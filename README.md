@@ -178,3 +178,5 @@ Fantasy-Football-Team-builder/
 - Add public/private fantasy teams (you can view other users teams)
 - Add team favorites
 - Filter players by team, position, rating
+- Fix patch issues when trying to view previous made teams
+- Fix register issues
